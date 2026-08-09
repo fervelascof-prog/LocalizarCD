@@ -27,7 +27,7 @@ from staticmap import CircleMarker, StaticMap
 
 app = Flask(__name__)
 
-TITULO_VENTANA = "Localización óptima de almacén/CD - COG y Weber"
+TITULO_VENTANA = "Localización óptima de CD - COG y Weber"
 PIE = "DUOC UC Viña del Mar. Mg. Fernando Velasco ©"
 
 PAISES_AMERICA = [
