@@ -210,10 +210,16 @@ HTML = r"""
   .modal-box label { display: block; font-size: 12px; margin-top: 8px; }
   .modal-box input { width: 100%; box-sizing: border-box; margin-top: 2px; padding: 5px 6px; }
   #modal-error { color: #b71c1c; font-size: 12px; min-height: 16px; margin-top: 6px; }
-  .modal-buttons { margin-top: 10px; display: flex; gap: 8px; justify-content: flex-end; }
+  .modal-buttons { margin-top: 10px; display: flex; gap: 8px; align-items: center; justify-content: flex-end; }
   #modal-agregar { background: #2e7d32; color: white; border: none; border-radius: 4px; margin: 0; }
   #modal-terminar { background: #eee; border: 1px solid #ccc; border-radius: 4px; margin: 0; }
   #btn-imprimir { background: #555; color: white; border: none; border-radius: 4px; flex: none; }
+  #btn-instrucciones { flex: none; margin-bottom: 10px; }
+  .modal-box-ancho { width: 480px; max-width: 90vw; max-height: 85vh; display: flex; flex-direction: column; }
+  .instrucciones-texto { overflow-y: auto; font-size: 12.5px; line-height: 1.5; color: #333; }
+  .instrucciones-texto p { margin: 8px 0; }
+  .instrucciones-texto ul { margin: 4px 0; padding-left: 20px; }
+  .modal-box-ancho .modal-buttons input[type="checkbox"] { width: auto; margin: 0; }
 
   @media print {
     #mapa, #form-ciudad, #tabla-wrap, #tabla-limite-msg, .hint,
@@ -228,6 +234,7 @@ HTML = r"""
 <div id="app">
   <div id="panel">
     <h1>__TITULO_VENTANA__ <small>__PIE__</small></h1>
+    <button id="btn-instrucciones" style="background:#1565c0;color:white;border:none;border-radius:4px;">❓ Instrucciones de uso</button>
 
     <h2>1. Buscar ciudad (opcional)</h2>
     <div id="form-ciudad">
@@ -284,11 +291,54 @@ HTML = r"""
   </div>
 </div>
 
+<div id="modal-instrucciones-overlay" class="modal-overlay">
+  <div class="modal-box modal-box-ancho">
+    <h3>Instrucciones de uso</h3>
+    <div class="instrucciones-texto">
+      <p>Ayuda a definir la mejor ubicación para un almacén o centro de distribución (CD), a partir de la ubicación geográfica y la demanda de cada cliente:</p>
+      <ul>
+        <li><b>COG (Centro de Gravedad):</b> promedio ponderado de las coordenadas de los clientes.</li>
+        <li><b>Weber:</b> punto que minimiza la distancia total ponderada a todos los clientes.</li>
+      </ul>
+      <p><b>Paso 1 — Buscar ciudad (opcional).</b> Sirve solo para centrar el mapa; no agrega clientes. Escribe Ciudad y País y presiona "Buscar". Si dejas la Ciudad en blanco, se centra en el País completo. Luego acerca el mapa (zoom) hasta el punto exacto del cliente.</p>
+      <p><b>Paso 2 — Agregar clientes.</b> Haz clic en el punto exacto del mapa donde está el cliente: se abre una ventana pidiendo Nombre y Demanda (ambos obligatorios). "Agregar cliente" lo registra en la tabla y el mapa; "Cancelar" descarta el punto.</p>
+      <p><b>Editar o eliminar clientes.</b> En la tabla, haz clic sobre Nombre, Demanda, Lat o Lon, escribe el nuevo valor y presiona Enter o haz clic fuera. El botón "Eliminar" de cada fila borra ese cliente.</p>
+      <p><b>Calcular la ubicación óptima.</b> Con al menos un cliente ingresado, presiona "Calcular ubicación óptima": se muestran COG y Weber, la distancia entre ambos, dos marcadores en el mapa (verde COG, rojo Weber) y una imagen descargable del resultado.</p>
+      <p><b>Imprimir el resultado.</b> El botón "Imprimir resultado" abre el diálogo de impresión del navegador, mostrando solo el resultado.</p>
+      <p><b>Reiniciar.</b> Borra todos los clientes y el resultado, previa confirmación.</p>
+      <p><b>Notas:</b></p>
+      <ul>
+        <li>La búsqueda de ciudad/país y la imagen requieren conexión a internet (OpenStreetMap).</li>
+        <li>Máximo 30 clientes por cálculo.</li>
+        <li>Los clientes se guardan en tu navegador (no en el servidor); si usas otro dispositivo o borras el caché, empiezas de cero.</li>
+      </ul>
+    </div>
+    <div class="modal-buttons">
+      <label style="font-size:11px;font-weight:normal;display:flex;align-items:center;gap:4px;margin-right:auto;">
+        <input type="checkbox" id="modal-instrucciones-noshow"> No volver a mostrar al iniciar
+      </label>
+      <button id="modal-instrucciones-cerrar" style="background:#2e7d32;color:white;border:none;border-radius:4px;">Entendido</button>
+    </div>
+  </div>
+</div>
+
 <script>
 let map, capaClientes, marcadorCOG, marcadorWeber;
 const MAX_CLIENTES = 30;
 const STORAGE_KEY = 'cog_weber_clientes';
+const STORAGE_KEY_INSTRUCCIONES = 'cog_weber_instrucciones_ocultar';
 let clientes = [];
+
+function abrirInstrucciones() {
+  document.getElementById('modal-instrucciones-overlay').style.display = 'flex';
+}
+
+function cerrarInstrucciones() {
+  document.getElementById('modal-instrucciones-overlay').style.display = 'none';
+  if (document.getElementById('modal-instrucciones-noshow').checked) {
+    localStorage.setItem(STORAGE_KEY_INSTRUCCIONES, '1');
+  }
+}
 
 function cargarClientesGuardados() {
   try {
@@ -560,6 +610,11 @@ window.addEventListener('DOMContentLoaded', () => {
     if (ev.key === 'Enter') { ev.preventDefault(); document.getElementById('modal-demanda').focus(); }
   });
   document.getElementById('btn-imprimir').addEventListener('click', () => window.print());
+  document.getElementById('btn-instrucciones').addEventListener('click', abrirInstrucciones);
+  document.getElementById('modal-instrucciones-cerrar').addEventListener('click', cerrarInstrucciones);
+  if (!localStorage.getItem(STORAGE_KEY_INSTRUCCIONES)) {
+    abrirInstrucciones();
+  }
 });
 </script>
 </body>
